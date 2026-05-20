@@ -22,7 +22,18 @@ export interface PredictionResponse {
     task_id: string;
 }
 
-/** API response for GET /task-status/{task_id}. */
+export interface CellModelOption {
+    id: string;
+    arch: string;
+    checkpoint: string;
+    is_default: boolean;
+}
+
+export interface CellModelListResponse {
+    model_name: string;
+    cell_models: CellModelOption[];
+}
+
 export interface TaskStatusResponse {
     status: string;
     task_id: string;

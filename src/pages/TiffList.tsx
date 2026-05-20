@@ -2,25 +2,14 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import '../styles/Table.css';
 import { DataHandlerService } from '../application/Application/DataHandlerService';
 import { TiffRecord } from '../application/Domain/Records';
-import { PredictionResponse } from '../application/Domain/Response';
+import { CellModelOption, PredictionResponse } from '../application/Domain/Response';
 import DeleteIcon from '@mui/icons-material/Delete';
 import DownloadIcon from '@mui/icons-material/Download';
 import Footer from '../components/layout/Footer';
 import ConfirmationModal from '../components/common/ConfirmationModal';
 import { NotificationService } from '../application/Application/NotificationService';
 
-const MODEL_OPTIONS = [
-    {
-        value: 'VPP 2026',
-        label: 'IEDL',
-        description: 'Latest model used for segmentation and prediction of hearth tissue structures'
-    }
-    // {
-    //     value: 'VPP 2023',
-    //     label: 'VPP 2023',
-    //     description: 'Legacy model for vegetation pattern processing'
-    // }
-];
+const INFERENCE_MODEL_NAME = 'iedl';
 
 function TiffList() {
     const [records, setRecords] = useState<TiffRecord[]>([]);
@@ -29,21 +18,28 @@ function TiffList() {
     const [selectedRecords, setSelectedRecords] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [pollingTasks, setPollingTasks] = useState<Set<string>>(new Set());
-    const [selectedModel, setSelectedModel] = useState<string>('VPP 2026');
+    const [cellModelOptions, setCellModelOptions] = useState<CellModelOption[]>([]);
+    const [selectedCellModelId, setSelectedCellModelId] = useState<string>('');
     const dataService = new DataHandlerService();
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [recordToDelete, setRecordToDelete] = useState<string | null>(null);
     const [completedTasks, setCompletedTasks] = useState<Set<string>>(new Set());
-    const pollingIntervalsRef = useRef<Record<string, ReturnType<typeof setInterval>>>({});
-    const isMountedRef = useRef(true);
+    const pollingIntervalsRef = useRef<{ [taskId: string]: ReturnType<typeof setInterval> }>({});
+    const formatCellModelLabel = (modelId: string): string =>
+        modelId
+            .replace(/^cell-/, '')
+            .replace(/-v\d+$/i, '')
+            .split('-')
+            .map(part => (part.length ? part[0].toUpperCase() + part.slice(1) : part))
+            .join(' ');
 
     // Load records and check for existing tasks
     useEffect(() => {
-        const fetchTiffFiles = async () => {
+        const fetchTiffFilesAndModels = async () => {
             try {
                 const response = await dataService.getTiffFiles();
                 const storedTasks = dataService.getStoredTasks();
-                
+
                 const formattedRecords: TiffRecord[] = response.tiff_files.map(file => {
                     const storedTask = storedTasks.find(task => task.recordIds.includes(file.id));
                     return {
@@ -55,9 +51,9 @@ function TiffList() {
                         taskId: storedTask?.taskId
                     };
                 });
-                
+
                 setRecords(formattedRecords);
-                
+
                 // Only add tasks that are in Processing state
                 const processingTasks = new Set(
                     formattedRecords
@@ -66,6 +62,21 @@ function TiffList() {
                         .filter((taskId): taskId is string => taskId !== undefined)
                 );
                 setPollingTasks(processingTasks);
+
+                try {
+                    const modelResponse = await dataService.getPredictStructureCellModels(INFERENCE_MODEL_NAME);
+                    const availableCellModels = modelResponse.cell_models || [];
+                    setCellModelOptions(availableCellModels);
+
+                    const defaultCellModel = availableCellModels.find(model => model.is_default);
+                    if (defaultCellModel) {
+                        setSelectedCellModelId(defaultCellModel.id);
+                    } else if (availableCellModels.length > 0) {
+                        setSelectedCellModelId(availableCellModels[0].id);
+                    }
+                } catch (error) {
+                    console.error('Error fetching cell models:', error);
+                }
             } catch (error) {
                 console.error('Error fetching TIFF files:', error);
             } finally {
@@ -73,7 +84,7 @@ function TiffList() {
             }
         };
 
-        fetchTiffFiles();
+        fetchTiffFilesAndModels();
     }, []);
 
     // Status polling effect: start polling for each Processing record, keep intervals in ref so completing one task doesn't stop others
@@ -112,7 +123,7 @@ function TiffList() {
 
     const filteredAndSortedRecords = useMemo(() => {
         return records
-            .filter(record => 
+            .filter(record =>
                 record.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
                 !record.name.startsWith('.')
             )
@@ -128,8 +139,8 @@ function TiffList() {
             const newState = prev.includes(id)
                 ? prev.filter(recordId => recordId !== id)  // Remove if already selected
                 : [...prev, id];  // Add if not selected
-            
-            console.log("Updated selectedRecords:", newState);
+
+            // console.log("Updated selectedRecords:", newState); TODO: Remove
             return newState;
         });
     };
@@ -146,21 +157,19 @@ function TiffList() {
 
     const handleProcess = async () => {
         try {
-            console.log("Processing records:", selectedRecords);
-            let response: PredictionResponse | undefined;
-            if (selectedModel === 'VPP 2026') {
-                console.log(selectedRecords);
-                response = await dataService.predictStructureVPP2026(selectedRecords);
-            } else if (selectedModel === 'VPP 2023') {
-                // TODO: Implement new model
-            }
-            
+            // console.log("Processing records:", selectedRecords); TODO: Remove
+            const response: PredictionResponse = await dataService.predictStructure(
+                selectedRecords,
+                INFERENCE_MODEL_NAME,
+                selectedCellModelId || undefined
+            );
+
             if (response === undefined) {
                 throw new Error('No response from prediction');
             } else {
                 // Store task information
                 dataService.storeTask(response!.task_id, selectedRecords);
-                
+
                 // Update only selected records with task ID and Processing status
                 setRecords(prev => prev.map(record => {
                     if (selectedRecords.includes(record.id)) {
@@ -172,9 +181,10 @@ function TiffList() {
                     }
                     return record;
                 }));
-                
-                // Add task to polling set; the useEffect will start polling for this task
+
+                // Add task to polling set and start polling
                 setPollingTasks(prev => new Set(prev).add(response!.task_id));
+                startPolling(response.task_id);
 
                 setSelectedRecords([]); // Clear selection
 
@@ -248,7 +258,7 @@ function TiffList() {
                     }
                     return record;
                 }));
-                
+
                 if (status.status === 'Success' || status.status === 'Failed') {
                     clearInterval(pollInterval);
                     delete pollingIntervalsRef.current[taskId];
@@ -288,7 +298,7 @@ function TiffList() {
         };
 
         window.addEventListener('beforeunload', handleBeforeUnload);
-        
+
         return () => {
             window.removeEventListener('beforeunload', handleBeforeUnload);
             // Clean up when component unmounts
@@ -326,7 +336,7 @@ function TiffList() {
                     <div className="table-controls">
                         <div className="search-section">
                             <svg className="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M21 21L15 15M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M21 21L15 15M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
                             <input
                                 type="text"
@@ -336,40 +346,40 @@ function TiffList() {
                                 className="search-input"
                             />
                             {/* <button className="icon-button">
-                                <DeleteIcon />
+                                <DeleteIcon /> // Toto prerobiť, že iba ak už tam je niečo vpísane tak sa objaví ikonka na vymazanie ale nie delete ale iba simple X a implement search ak neexistuje
                             </button> */}
                         </div>
                         <div className="action-section">
                             <span className="model-select-label">Model:</span>
                             <div className="model-select-wrapper">
-                                <select 
-                                    value={selectedModel}
-                                    onChange={(e) => setSelectedModel(e.target.value)}
+                                <select
+                                    value={selectedCellModelId}
+                                    onChange={(e) => setSelectedCellModelId(e.target.value)}
                                     className="model-select-inline"
                                 >
                                     <option value="">Select model</option>
-                                    {MODEL_OPTIONS.map(option => (
-                                        <option key={option.value} value={option.value}>
-                                            {option.label}
+                                    {cellModelOptions.map(option => (
+                                        <option key={option.id} value={option.id}>
+                                            {formatCellModelLabel(option.id)}
                                         </option>
                                     ))}
                                 </select>
-                                <div className="model-tooltip">
+                                {/* <div className="model-tooltip">
                                     {selectedModel 
                                         ? MODEL_OPTIONS.find(opt => opt.value === selectedModel)?.description
                                         : "Hover to see model description. Select a model to proceed with processing."}
-                                </div>
+                                </div> */}
                             </div>
-                            <button 
+                            <button
                                 className="process-button"
                                 onClick={handleProcess}
-                                disabled={selectedRecords.length === 0}
+                                disabled={selectedRecords.length === 0 || !selectedCellModelId}
                             >
                                 Process Selected ({selectedRecords.length})
                             </button>
                         </div>
                     </div>
-                    
+
                     <table className="data-table">
                         <thead>
                             <tr>
@@ -377,15 +387,15 @@ function TiffList() {
                                     <input
                                         type="checkbox"
                                         className={
-                                            selectedRecords.length > 0 && 
-                                            selectedRecords.length < filteredAndSortedRecords.length 
-                                                ? 'partial-checked' 
+                                            selectedRecords.length > 0 &&
+                                                selectedRecords.length < filteredAndSortedRecords.length
+                                                ? 'partial-checked'
                                                 : ''
                                         }
                                         ref={checkbox => {
                                             if (checkbox) {
-                                                checkbox.indeterminate = 
-                                                    selectedRecords.length > 0 && 
+                                                checkbox.indeterminate =
+                                                    selectedRecords.length > 0 &&
                                                     selectedRecords.length < filteredAndSortedRecords.length;
                                             }
                                         }}
@@ -414,17 +424,16 @@ function TiffList() {
                                     <td>{record.name}</td>
                                     <td>{record.date}</td>
                                     <td>
-                                        <span className={`status-badge ${
-                                            record.status === 'Ready' ? 'status-imported' :
+                                        <span className={`status-badge ${record.status === 'Ready' ? 'status-imported' :
                                             record.status === 'Processing' ? 'status-processing' :
-                                            record.status === 'Success' ? 'status-processed' :
-                                            record.status === 'Failed' ? 'status-failed' : ''
-                                        }`}>
+                                                record.status === 'Success' ? 'status-processed' :
+                                                    record.status === 'Failed' ? 'status-failed' : ''
+                                            }`}>
                                             {record.status}
                                         </span>
                                     </td>
                                     <td>
-                                        <button 
+                                        <button
                                             className="icon-button"
                                             onClick={() => handleDeleteClick(record.id)}
                                             title="Delete file and associated data"

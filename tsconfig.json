@@ -23,7 +23,7 @@
   },
   "include": [
     "src"
-  ],
+, "../Prvy_projekt/common/LogData.tsx"  ],
   "exclude": [
     "node_modules",
     "dist"

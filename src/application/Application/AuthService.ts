@@ -33,6 +33,12 @@ export class AuthService {
     return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
   }
 
+  /** Hlavičky pre OpenSeadragon (ajaxHeaders) – IIIF dlaždice a info.json s JWT. */
+  public static getAjaxAuthHeaders(): Record<string, string> {
+    const token = localStorage.getItem('access_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
   /**
    * Refresh access token using the httpOnly refresh cookie.
    * @returns true if a new access token was obtained, false otherwise.

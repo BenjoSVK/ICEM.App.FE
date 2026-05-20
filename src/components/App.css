@@ -23,7 +23,6 @@ body {
   background: white;
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  padding: 20px;
   margin-top: 20px;
 }
 
@@ -49,19 +48,19 @@ body {
   /* -webkit-background-clip: text; */
 }
 
-.App-headerBg{
+.App-headerBg {
   visibility: hidden;
   /* background-color: #cbf8ff17; */
 }
 
-.App-hr{
+.App-hr {
   margin: 25px 15%;
   height: 2px;
   background-color: #cbf8ff24;
   border: none;
 }
 
-.App-hrLog{
+.App-hrLog {
   margin-top: 10px;
 }
 
@@ -69,7 +68,7 @@ body {
   color: #61dafb;
 }
 
-.App-ShowReportButton{
+.App-ShowReportButton {
   background-color: #41a582;
   color: #fff;
   padding: 6px 22px;
@@ -82,14 +81,17 @@ body {
 }
 
 .page-container {
-  padding-bottom: 0px; /* Adjust based on footer height */
-  min-height: calc(100vh - 110px); /* Adjust based on footer height */
+  padding-bottom: 0px;
+  /* Adjust based on footer height */
+  min-height: calc(100vh - 110px);
+  /* Adjust based on footer height */
 }
 
 @keyframes App-logo-spin {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
