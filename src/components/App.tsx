@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import './App.css';
 import Navbar from './layout/Navbar';
 import Home from '../pages/Home';
@@ -8,13 +8,19 @@ import TiffList from '../pages/TiffList';
 import GeoJSONList from '../pages/GeoJSONList';
 import Login from './auth/Login';
 import { AuthService } from '../application/Application/AuthService';
+import { DataHandlerService } from '../application/Application/DataHandlerService';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   isAuthenticated: boolean;
 }
 
-const TIMEOUT_DURATION = 1 * 60 * 1000; // 30 minutes in milliseconds of inactivity
+interface PublicOnlyRouteProps {
+  children: React.ReactNode;
+  isAuthenticated: boolean;
+}
+
+const TIMEOUT_DURATION = 30 * 60 * 1000; // 30 minutes in milliseconds of inactivity
 
 const ProtectedRoute = ({ children, isAuthenticated }: ProtectedRouteProps) => {
   if (!isAuthenticated) {
@@ -23,7 +29,15 @@ const ProtectedRoute = ({ children, isAuthenticated }: ProtectedRouteProps) => {
   return <>{children}</>;
 };
 
+const PublicOnlyRoute = ({ children, isAuthenticated }: PublicOnlyRouteProps) => {
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+};
+
 const App = () => {
+  const dataHandlerService = useMemo(() => new DataHandlerService(), []);
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     // Initialize state from localStorage during first render
     // Start with false - will be validated on mount
@@ -42,13 +56,21 @@ const App = () => {
     localStorage.removeItem('access_token');
     localStorage.removeItem('isAuthenticated');
     localStorage.removeItem('lastActivity');
+    dataHandlerService.clearCellModelsCache();
     if (returnPath) {
       sessionStorage.setItem('loginRedirect', returnPath);
       window.location.href = '/login';
     } else {
       setIsAuthenticated(false);
     }
-  }, []);
+  }, [dataHandlerService]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    dataHandlerService.getPredictStructureCellModels('iedl').catch(error => {
+      console.error('Failed to prefetch cell models:', error);
+    });
+  }, [isAuthenticated, dataHandlerService]);
 
   // Validate token on mount if it exists in localStorage
   useEffect(() => {
@@ -153,7 +175,22 @@ const App = () => {
       <div className="App">
         {isAuthenticated && <Navbar />}
         <Routes>
-          <Route path="/login" element={<Login onLogin={setIsAuthenticated} />} />
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute isAuthenticated={isAuthenticated}>
+                <Login onLogin={setIsAuthenticated} />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute isAuthenticated={isAuthenticated}>
+                <Navigate to="/login" replace />
+              </PublicOnlyRoute>
+            }
+          />
           <Route
             path="/"
             element={

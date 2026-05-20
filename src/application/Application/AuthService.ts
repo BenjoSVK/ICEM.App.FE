@@ -4,6 +4,12 @@ export class AuthService {
     return token ? { 'Authorization': `Bearer ${token}` } : {};
   }
 
+  /** Hlavičky pre OpenSeadragon (ajaxHeaders) – IIIF dlaždice a info.json s JWT. */
+  public static getAjaxAuthHeaders(): Record<string, string> {
+    const token = localStorage.getItem('access_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
   /**
    * Validates the current token by making a request to an authenticated endpoint
    * @returns true if token is valid, false otherwise

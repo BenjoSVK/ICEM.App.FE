@@ -188,6 +188,34 @@
     border-radius: 12px;
     width: 100%;
     background-color: #fff;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+
+.LoadData-uploadBoxClickable {
+    cursor: pointer;
+}
+
+.LoadData-uploadBoxClickable:hover {
+    border-color: #f3b6bd;
+    box-shadow: 0 8px 24px rgba(185, 28, 28, 0.12);
+    transform: translateY(-2px);
+}
+
+.LoadData-dropzoneIntro {
+    text-align: center;
+    margin-bottom: 4px;
+}
+
+.LoadData-dropzoneIntro h3 {
+    margin: 0 0 8px 0;
+    color: #b22222;
+    font-size: 1.1rem;
+}
+
+.LoadData-dropzoneIntro p {
+    margin: 0 0 14px 0;
+    color: #666;
+    font-size: 0.95rem;
 }
 
 .LoadData-uploadIcon {
@@ -198,4 +226,187 @@
 
 .LoadData-infoIcon {
     color: #d9534f;
+}
+
+.LoadData-progressWrapper {
+    width: 100%;
+    max-width: 420px;
+    margin-top: 16px;
+}
+
+.LoadData-progressBar {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: #f3f4f6;
+    overflow: hidden;
+}
+
+.LoadData-progressFill {
+    height: 100%;
+    background: linear-gradient(90deg, #d9534f 0%, #b22222 100%);
+    transition: width 0.25s ease;
+}
+
+.LoadData-progressMeta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.LoadData-selectedFileRow {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.LoadData-selectedFileIcon {
+    font-size: 36px !important;
+    color: #d9534f;
+    flex-shrink: 0;
+}
+
+.LoadData-selectedFileText {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.LoadData-selectedFileName {
+    margin: 0;
+    font-size: 1rem;
+    color: #2d2d2d;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.LoadData-selectedFileSize {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.LoadData-uploadZipButton {
+    margin-top: 14px;
+}
+
+.LoadData-progressTopRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #666;
+    font-size: 0.9rem;
+    margin-bottom: 8px;
+}
+
+.LoadData-progressUploading {
+    font-weight: 600;
+    color: #7f8c8d;
+}
+
+.LoadData-progressEta {
+    margin: 8px 0 0 0;
+    color: #666;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.LoadData-uploadActionRow {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.LoadData-uploadingButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0.95;
+    background-color: #9ca3af;
+    color: #ffffff;
+    cursor: not-allowed;
+}
+
+.LoadData-uploadingButton:hover {
+    background-color: #9ca3af;
+}
+
+.LoadData-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: LoadData-spin 0.8s linear infinite;
+}
+
+.LoadData-cancelButton {
+    background-color: #b22222 ;
+}
+
+.LoadData-cancelButton:hover {
+    background-color: #871818;
+}
+
+.LoadData-uploadSuccessHeader {
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.LoadData-uploadSuccessHeader h3 {
+    margin: 0;
+    color: #198754;
+}
+
+.LoadData-uploadSuccessHeader p {
+    margin: 10px 0 0 0;
+    color: #666;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.LoadData-uploadFailedHeader {
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.LoadData-uploadFailedHeader h3 {
+    margin: 0;
+    color: #b22222;
+}
+
+.LoadData-uploadFailedHeader p {
+    margin: 10px 0 0 0;
+    color: #666;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.LoadData-postUploadActions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    justify-content: center;
+}
+
+.LoadData-secondaryButton {
+    background-color: #f3f4f6;
+    color: #333;
+}
+
+.LoadData-secondaryButton:hover {
+    background-color: #e7e9ec;
+}
+
+@keyframes LoadData-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
 }
